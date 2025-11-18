@@ -1,0 +1,44 @@
+services:
+  db:
+    image: postgres:18
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: example
+      POSTGRES_DB: mydb
+    volumes:
+      - pgdata:/var/lib/postgresql
+    ports:
+      - "5432:5432"
+
+  adminer:
+    image: adminer
+    restart: always
+    ports:
+      - "8081:8080"     # adminer available at http://localhost:8081
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "8080:8080"     # map container 8080 to Windows localhost:8080
+    environment:
+      CIBSEVEN_WEBAPP_SECRET: "DR3tBzJxH3Zq1hFXlm0t4cMZQpM0kE1sOoWax0WzeX0AG/+L9gsJ6bqPuwpHBHq0YyXf7tVFQ0q3g5u1XAZxkgp9mH1i1vqu6tr7qzRy7pDZjk9nV8uE7MIVsG86BlGjdVwGkyp4uZThya6Yj7J0wb3M4q3e6fcCTpN7l"
+      CIBSEVEN_JWT_SECRET: "DR3tBzJxH3Zq1hFXlm0t4cMZQpM0kE1sOoWax0WzeX0AG/+L9gsJ6bqPuwpHBHq0YyXf7tVFQ0q3g5u1XAZxkgp9mH1i1vqu6tr7qzRy7pDZjk9nV8uE7MIVsG86BlGjdVwGkyp4uZThya6Yj7J0wb3M4q3e6fcCTpN7l"
+      # if you plan to use postgres later, example envs:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/mydb
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: example
+      # If still using H2 in-memory, these envs are harmless
+    depends_on:
+      - db
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health || true"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  pgdata:
